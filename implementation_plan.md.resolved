@@ -1,0 +1,51 @@
+# MongoDB Integration & Authentication Plan
+
+This document outlines the architecture for integrating MongoDB, robust JWT authentication, and user/case management into the existing NyayaGPT project WITHOUT breaking the existing AI Crew logic.
+
+## 1. Backend Changes
+
+We will introduce a modular FastAPI structure for the new endpoints while keeping [main.py](file:///c:/Users/adity/OneDrive/Desktop/project/my-pro-fast/main.py) entry logic intact.
+
+### 1.1 Database Architecture (`backend/database.py`)
+- We will use **Motor** (async MongoDB driver) to connect to a local/cloud MongoDB cluster.
+- Database: `nyayagpt`.
+- Helper functions to execute operations on `users`, `legal_cases`, and `documents` collections.
+
+### 1.2 Authentication & Security (`backend/auth.py` and `backend/models.py`)
+- **Password Hashing:** Use `passlib[bcrypt]` to hash passwords on registration and verify on login.
+- **JWT Tokens:** Use `PyJWT` to sign and decode tokens containing the `user_id` and `email`.
+- **Pydantic Models:** Define schemas for `UserCreate`, `UserLogin`, `Token`, `CaseStore`, and `DocumentStore` for strict input validation.
+- Implement dependency `get_current_user(...)` to protect the new routes.
+
+### 1.3 New Endpoints (`backend/routers/auth_routes.py` & `backend/routers/case_routes.py`)
+- **Auth Routes:** `POST /auth/register`, `POST /auth/login`, `GET /auth/profile`
+- **Case Routes:** `GET /cases/history`
+- Integrate these routers in [main.py](file:///c:/Users/adity/OneDrive/Desktop/project/my-pro-fast/main.py) via `app.include_router()`.
+
+### 1.4 Updating Existing Endpoints ([backend/main.py](file:///c:/Users/adity/OneDrive/Desktop/project/my-pro-fast/backend/main.py))
+- The `/analyze` and `/draft` endpoints currently take a JSON payload. We will make auth **optional** or conditionally supported for these requests if we want the frontend to continue working seamlessly unless they provide a JWT token. Wait, requirement says: *"Whenever a user clicks 'Analyze': Store the case in MongoDB."* This means users *must* be logged in, or we just pull the JWT if present in headers.
+- Since we want zero breakage, we will make `Authorization` headers an optional dependency, but the frontend will be updated to always provide it if the user is in the Dashboard.
+- When `/analyze` is called, we will construct the `legal_cases` document and save it.
+- When `/draft` is called, we will construct the `documents` document and save it.
+
+## 2. Frontend Changes
+
+### 2.1 Navigation & Registration
+- The current [Login.jsx](file:///c:/Users/adity/OneDrive/Desktop/project/my-pro-fast/frontend/src/Login.jsx) is a placeholder. We will update it to handle both **Login** and **Registration**.
+- Alternatively, we'll create a new `Register.jsx` and wire it up in [App.jsx](file:///c:/Users/adity/OneDrive/Desktop/project/my-pro-fast/frontend/src/App.jsx).
+
+### 2.2 Dashboard Updates ([frontend/src/Dashboard.jsx](file:///c:/Users/adity/OneDrive/Desktop/project/my-pro-fast/frontend/src/Dashboard.jsx))
+- We will add tabs/sections to the Dashboard:
+    - **Current Analysis:** The existing workflow.
+    - **User Profile:** Showing user details fetched from `/auth/profile`.
+    - **History:** Fetching and listing previous cases + documents from `/cases/history`.
+- Update API calls ([handleAnalyze](file:///c:/Users/adity/OneDrive/Desktop/project/my-pro-fast/frontend/src/Dashboard.jsx#178-209), [handleDraft](file:///c:/Users/adity/OneDrive/Desktop/project/my-pro-fast/frontend/src/Dashboard.jsx#210-235), [startRecording](file:///c:/Users/adity/OneDrive/Desktop/project/my-pro-fast/frontend/src/Dashboard.jsx#123-143)) to include `Authorization: Bearer <token>`.
+
+## Acceptance Criteria
+- [ ] Users can register with email and password (Bcrypt hashed in DB).
+- [ ] Users can login and receive a JWT.
+- [ ] Dashboard is protected by the JWT.
+- [ ] Clicking "Analyze" stores the analysis metadata in MongoDB.
+- [ ] Generated documents store metadata in MongoDB.
+- [ ] "Past Legal Cases" history is retrievable.
+- [ ] No regression on the existing CrewAI logic or Voice integration.

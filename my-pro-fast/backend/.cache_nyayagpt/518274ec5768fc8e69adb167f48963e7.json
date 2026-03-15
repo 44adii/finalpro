@@ -1,0 +1,7 @@
+{
+    "timestamp": 1773590046.474647,
+    "response": {
+        "advisory_json": "Summary:\nSeverity: HIGH\nType: Civil (with potential criminal implications)\nAction: Legal Notice / Police Complaint\n\nSteps:\n- Send a formal legal notice to the landlord.\n- File a police complaint (FIR) for wrongful restraint and trespass.\n- Consider filing a civil suit for injunction and possession.\n\nIPC:\n- Section 447 - Criminal Trespass\n- Section 341 - Wrongful Restraint\n\nExplanation:\nYour landlord cannot legally change locks and deny you entry. This is an illegal eviction. You have a right to your belongings and peaceful possession. Filing a police complaint and a legal notice will assert your rights and pressure the landlord to allow access.\n\nAdvice:\nGather all your rental agreement and payment proof before taking action.",
+        "case_summary": "```json\n{\n  \"case_type\": \"Illegal Eviction / Unlawful Lockout\",\n  \"legal_domain\": \"Property Law / Landlord-Tenant Law\",\n  \"summary\": \"The landlord has changed the locks on the rented property and denied the tenant access, preventing them from entering or retrieving their belongings.\",\n  \"relevant_entities\": [\"Tenant\", \"Landlord\"],\n  \"jurisdiction\": \"Not specified, but likely local/state laws apply\"\n}\n```"
+    }
+}

@@ -1,0 +1,9 @@
+{
+    "pythonVersion": "3.13",
+    "pythonPlatform": "Windows",
+    "venvPath": ".",
+    "include": [
+        "."
+    ],
+    "pythonPath": "C:/Python313/python.exe"
+}

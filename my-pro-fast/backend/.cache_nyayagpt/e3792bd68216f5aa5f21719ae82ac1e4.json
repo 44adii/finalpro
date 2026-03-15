@@ -1,0 +1,7 @@
+{
+    "timestamp": 1773595969.6276457,
+    "response": {
+        "advisory_json": "Summary: Your neighbor threatened you, damaged your car's side mirror over a parking dispute, and warned you not to complain.\nSeverity: HIGH\nType: Criminal\nAction: FIR\n\nSteps:\n- Go to your nearest Police Station immediately.\n- File an FIR (First Information Report) against your neighbor.\n- Provide photos of the car damage and mention the threats clearly.\n\nIPC:\n- 506 - Criminal Intimidation (Dhamki dena)\n- 427 - Mischief causing damage (Nuksan pahunchana)\n\nExplanation: Filing an FIR is crucial. Police will investigate the threats and car damage. This creates an official record and protects you from further harm.\n\nAdvice: Take clear photos of your damaged car immediately.",
+        "case_summary": "```json\n{\n  \"case_type\": \"Criminal Intimidation & Property Damage\",\n  \"legal_domain\": \"Criminal Law\",\n  \"summary\": \"The user's neighbor threatened them and damaged their car (broke side mirror) during a parking dispute, also threatening further harm if a complaint is made.\",\n  \"relevant_entities\": [\"user\", \"neighbor\"],\n  \"jurisdiction\": \"India\"\n}\n```"
+    }
+}
