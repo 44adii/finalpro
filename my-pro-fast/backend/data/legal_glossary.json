@@ -1,0 +1,67 @@
+{
+  "en-hi": {
+    "First Information Report": {
+      "translation": "प्रथम सूचना रिपोर्ट",
+      "abbreviation": "FIR (एफआईआर)",
+      "context": "police_filing",
+      "verified_by": "Supreme Court Terminology Database",
+      "confidence": 1.0
+    },
+    "Cognizable Offense": {
+      "translation": "संज्ञेय अपराध",
+      "definition": "अपराध जिसमें पुलिस बिना वारंट के गिरफ्तारी कर सकती है",
+      "related_sections": ["IPC 2"],
+      "confidence": 1.0
+    },
+    "Non-Cognizable Offense": {
+      "translation": "असंज्ञेय अपराध",
+      "antonym_of": "Cognizable Offense",
+      "confidence": 1.0
+    },
+    "Complainant": {
+      "translation": "शिकायतकर्ता / वादी",
+      "alternatives": ["परिवादी"],
+      "context_usage": {
+        "criminal": "शिकायतकर्ता",
+        "civil": "वादी"
+      }
+    },
+    "Accused": {
+      "translation": "अभियुक्त / आरोपी",
+      "plural": "अभियुक्तगण",
+      "confidence": 1.0
+    },
+    "Bail": {
+      "translation": "ज़मानत",
+      "confidence": 1.0
+    },
+    "Warrant": {
+      "translation": "वारंट",
+      "confidence": 1.0
+    }
+  },
+  "en-mr": {
+    "First Information Report": {
+      "translation": "प्रथम माहिती अहवाल",
+      "abbreviation": "FIR"
+    },
+    "Complainant": {
+      "translation": "तक्रारदार"
+    },
+    "Accused": {
+      "translation": "आरोपी"
+    }
+  },
+  "en-ta": {
+    "First Information Report": {
+      "translation": "முதல் தகவல் அறிக்கை",
+      "abbreviation": "FIR"
+    },
+    "Complainant": {
+      "translation": "புகார்தாரர்"
+    },
+    "Accused": {
+      "translation": "குற்றவாளி"
+    }
+  }
+}

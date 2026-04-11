@@ -1,8 +1,10 @@
+import sys_encoding_fix  # must be first — forces stdout/stderr to UTF-8 on Windows
 import sys
 
 import os
 import shutil
 from fastapi import FastAPI, UploadFile, File, HTTPException, Depends
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from dotenv import load_dotenv
@@ -13,7 +15,7 @@ import time
 
 # Local imports
 from cache_manager import ttl_cache
-from routers import auth_routes, case_routes, document_routes
+from routers import auth_routes, case_routes, document_routes, maps
 from auth import get_current_user, get_current_user_optional
 from database import cases_collection, documents_collection
 
@@ -25,6 +27,10 @@ load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 # Initialize FastAPI
 app = FastAPI()
+
+# Mount static files for documents and translations
+os.makedirs("documents", exist_ok=True)
+app.mount("/documents", StaticFiles(directory="documents"), name="documents")
 
 # Switched from local faster-whisper to Groq API due to Windows CPU CTranslate2 deadlocks
 
@@ -47,6 +53,11 @@ app.add_middleware(
 app.include_router(auth_routes.router)
 app.include_router(case_routes.router)
 app.include_router(document_routes.router)
+app.include_router(maps.router)
+
+from routers import witness_statements, translation
+app.include_router(witness_statements.router)
+app.include_router(translation.router)
 
 # --- Helper Parser ---
 def normalize_query(text: str) -> str:

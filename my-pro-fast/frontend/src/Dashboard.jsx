@@ -1,8 +1,11 @@
 import React, { useState, useRef, useEffect } from "react";
 import { jsPDF } from "jspdf";
-import { LogOut, Mic, Send, FileText, StopCircle, RefreshCw, AlertTriangle, ShieldCheck, Gavel, FileCheck, List, Book, ChevronUp, ChevronDown, Info, Lightbulb, User, Clock, FileKey, Database } from "lucide-react";
+import { LogOut, Mic, Send, FileText, StopCircle, RefreshCw, AlertTriangle, ShieldCheck, Gavel, FileCheck, List, Book, ChevronUp, ChevronDown, Info, Lightbulb, User, Clock, FileKey, Database, Globe } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import ReactMarkdown from 'react-markdown';
+import FindPoliceStation from './components/FindPoliceStation';
+import DocumentTranslator from './components/DocumentTranslator';
+import VoiceTranslationWidget from './components/VoiceTranslationWidget';
 
 const parseAdvisory = (text) => {
     if (!text) return null;
@@ -492,6 +495,10 @@ export default function Dashboard() {
                     <Send className="w-4 h-4" /> Email to Lawyer
                 </button>
             </div>
+
+            <div className="mt-8 border-t border-gray-700 pt-8">
+                <FindPoliceStation />
+            </div>
         </div>
     );
 
@@ -601,15 +608,21 @@ export default function Dashboard() {
                 <div className="flex gap-4">
                     <button
                         onClick={() => setActiveTab("new_case")}
-                        className={`text-sm px-4 py-2 rounded-full transition ${activeTab === "new_case" ? "bg-indigo-600 text-white" : "text-gray-400 hover:text-white"}`}
+                        className={`text-sm px-4 py-2 rounded-full transition flex items-center gap-2 ${activeTab === "new_case" ? "bg-indigo-600 text-white shadow-lg" : "text-gray-400 hover:text-white"}`}
                     >
-                        New Case
+                        <Gavel className="w-4 h-4" /> New Case
                     </button>
                     <button
                         onClick={() => setActiveTab("history")}
-                        className={`text-sm px-4 py-2 rounded-full transition ${activeTab === "history" ? "bg-indigo-600 text-white" : "text-gray-400 hover:text-white"}`}
+                        className={`text-sm px-4 py-2 rounded-full transition flex items-center gap-2 ${activeTab === "history" ? "bg-indigo-600 text-white shadow-lg" : "text-gray-400 hover:text-white"}`}
                     >
-                        My Profile & History
+                        <Book className="w-4 h-4" /> History
+                    </button>
+                    <button
+                        onClick={() => setActiveTab("translation")}
+                        className={`text-sm px-4 py-2 rounded-full transition flex items-center gap-2 ${activeTab === "translation" ? "bg-blue-600 text-white shadow-lg" : "text-gray-400 hover:text-white"}`}
+                    >
+                        <Globe className="w-4 h-4" /> Translation Suite
                     </button>
                 </div>
 
@@ -622,20 +635,27 @@ export default function Dashboard() {
             </nav>
 
             {/* Main Content Area - CENTERED */}
-            <main className={`flex-grow flex flex-col items-center border-box ${activeTab === "history" ? "pt-12 p-4 md:p-8" : "justify-center p-4 md:p-8"} relative`}>
+            <main className={`flex-grow flex flex-col items-center border-box ${activeTab === "history" || activeTab === "translation" ? "pt-12 p-4 md:p-8" : "justify-center p-4 md:p-8"} relative`}>
                 {/* Background Gradients */}
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-indigo-500/10 rounded-full blur-[100px] -z-10 pointer-events-none"></div>
 
                 {loading ? (
                     <LoadingSpinner text={loadingText} />
                 ) : (
-                    <>
+                    <div className="w-full">
                         {activeTab === "new_case" && stage === "input" && renderInputStage()}
                         {activeTab === "new_case" && stage === "analyzed" && renderAdvisoryStage()}
                         {activeTab === "new_case" && stage === "drafted" && renderFinalStage()}
 
                         {activeTab === "history" && renderHistoryTab()}
-                    </>
+
+                        {activeTab === "translation" && (
+                            <div className="w-full max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-12">
+                                <DocumentTranslator />
+                                <VoiceTranslationWidget />
+                            </div>
+                        )}
+                    </div>
                 )}
             </main>
         </div>

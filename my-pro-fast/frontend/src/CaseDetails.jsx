@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, ShieldCheck, Gavel, List, FileCheck, Book, Info, Lightbulb, AlertTriangle } from "lucide-react";
+import ReactMarkdown from 'react-markdown';
+import FindPoliceStation from "./components/FindPoliceStation";
+import WitnessManagement from './components/WitnessManagement';
 
 const LoadingSpinner = ({ text }) => (
     <div className="flex flex-col items-center justify-center space-y-4 py-12 animate-in fade-in zoom-in duration-300">
@@ -16,6 +19,7 @@ export default function CaseDetails() {
     const { caseId } = useParams();
     const navigate = useNavigate();
     
+    const [caseData, setCaseData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [drafting, setDrafting] = useState(false);
     const [existingDraft, setExistingDraft] = useState(null);
@@ -350,6 +354,22 @@ export default function CaseDetails() {
                     </div>
                 </div>
             </main>
+
+            {/* ── Find Nearest Police Station ── shown once draft is ready ── */}
+            {existingDraft && (
+                <section className="flex justify-center px-4 pb-12">
+                    <div className="w-full max-w-4xl bg-gray-800/60 border border-gray-700 rounded-2xl p-6 shadow-xl">
+                        <FindPoliceStation />
+                    </div>
+                </section>
+            )}
+
+            {/* ── Witness Management ── shown always if it's a case ── */}
+            <section className="flex justify-center px-4 pb-12">
+                <div className="w-full max-w-4xl bg-gray-800/60 border border-gray-700 rounded-2xl shadow-xl p-4">
+                    <WitnessManagement caseId={caseId} />
+                </div>
+            </section>
         </div>
     );
 }

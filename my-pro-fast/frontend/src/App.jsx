@@ -2,12 +2,12 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './Login';
 import Dashboard from './Dashboard';
-
 import CaseDetails from './CaseDetails';
+import WitnessStatementForm from './components/WitnessStatementForm';
 
 // Mock Protected Route Wrapper
 const PrivateRoute = ({ children }) => {
-  const token = localStorage.getItem('user_token');
+  const token = localStorage.getItem('token');
   return token ? children : <Navigate to="/" />;
 };
 
@@ -32,6 +32,7 @@ function App() {
             </PrivateRoute>
           }
         />
+        <Route path="/witness/:token" element={<WitnessStatementForm />} />
       </Routes>
     </Router>
   );

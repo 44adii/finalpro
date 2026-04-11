@@ -64,3 +64,41 @@ class DocumentStore(BaseModel):
 
     class Config:
         populate_by_name = True
+
+# --- Witness Models ---
+class WitnessAddRequest(BaseModel):
+    case_id: str
+    witness_name: str
+    phone_number: str
+    email: Optional[str] = None
+    relationship: str
+    language_preference: str = "en"
+
+class WitnessSubmitRequest(BaseModel):
+    token: str
+    statement_type: str
+    statement_text: Optional[str] = None
+    video_url: Optional[str] = None
+    consent_given: bool
+
+# --- Translation Models ---
+class TranslationDocumentRequest(BaseModel):
+    document_text: str
+    source_language: str
+    target_language: str
+    document_type: str = "general"
+    certification_required: bool = False
+    preserve_formatting: bool = True
+
+class RealtimeTranslationRequest(BaseModel):
+    text: str
+    source_language: str
+    target_language: str = "en"
+
+class TermOriginalTranslate(BaseModel):
+    original: str
+    translated: str
+
+class VerifyTerminologyRequest(BaseModel):
+    terms: List[TermOriginalTranslate]
+    language_pair: str

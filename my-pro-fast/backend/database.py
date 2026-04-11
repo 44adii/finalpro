@@ -16,3 +16,5 @@ database = client.nyayagpt
 users_collection = database.get_collection("users")
 cases_collection = database.get_collection("legal_cases")
 documents_collection = database.get_collection("documents")
+witness_statements_collection = database.get_collection("witness_statements")
+translations_collection = database.get_collection("translations")

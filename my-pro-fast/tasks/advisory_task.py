@@ -6,6 +6,7 @@ advisory_task = Task(
         "Analyze the user's legal issue listed freely below:\n"
         "{user_input}\n\n"
         "Your MUST provide a professional, structured legal consultation.\n\n"
+        "IMPORTANT: You MUST incorporate the specific IPC sections found by the IPC Section Expert into your JSON response.\n\n"
         "RULES:\n"
         "- Connect all advice to Indian Law.\n"
         "- The output MUST be strictly valid JSON according to the schema below.\n"
@@ -32,5 +33,6 @@ advisory_task = Task(
     expected_output=(
         "A strictly valid JSON block containing an advanced, multi-field legal analysis, starting with { and ending with }, with NO markdown formatting."
     ),
-    agent=advisory_agent
+    agent=advisory_agent,
+    context=[ipc_section_task]
 )

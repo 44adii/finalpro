@@ -12,7 +12,7 @@ except ImportError:
 
 def log_retry_attempt(retry_state):
     """Callback to log retry attempts"""
-    print(f"⚠️ Rate Limit Hit! Retrying in {retry_state.next_action.sleep} seconds... (Attempt {retry_state.attempt_number})")
+    print(f"[RETRY] Rate Limit Hit! Retrying in {retry_state.next_action.sleep} seconds... (Attempt {retry_state.attempt_number})")
 
 @retry(
     stop=stop_after_attempt(2),
