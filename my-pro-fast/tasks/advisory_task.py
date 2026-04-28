@@ -1,5 +1,6 @@
 from crewai import Task
 from agents.advisory_agent import advisory_agent
+from tasks.ipc_section_task import ipc_section_task
 
 advisory_task = Task(
     description=(

@@ -1,110 +1,111 @@
-# NyayaGPT: Technical Architecture & Systems Engineering Deep Dive
+# NyayaGPT: System Architecture & Technical Deep Dive
 
-**Purpose of this document:** A comprehensive systems-level engineering and architectural deep dive into NyayaGPT. This document is tailored for Staff/Principal Software Engineers, Machine Learning Engineers, and Systems Architects, detailing the algorithmic choices, data structures, and systemic design patterns of the platform.
-
----
-
-### Table of Contents
-1. Core Problem & System Requirements
-2. System Architecture & Topology  
-3. LLM Orchestration Layer (CrewAI & Agents)
-4. RAG Pipeline & Vector Search Mechanics
-5. Backend Infrastructure (FastAPI & Async IO)
-6. State Management & Persistent Caching
-7. Template Engine & Document Generation
-8. Telemetry, Resilience & Error Handling
+**Target Audience:** Senior Software Engineers, Cloud Architects, and AI/ML Practitioners.
+**System Nature:** Distributed, Multi-Agent, AI-Driven Legal Advisory and Document Drafting Platform.
 
 ---
 
-### 1. Core Problem & System Requirements
+## 1. Executive Technical Summary
 
-NyayaGPT solves a high-stakes Natural Language Processing (NLP) translation problem: mapping unstructured, high-variance natural language (emotionally charged, colloquial, potentially multilingual speech) to deterministically structured, low-variance statutory language (Indian Penal Code and legal notices).
+NyayaGPT is a sophisticated composite AI application utilizing **CrewAI** for multi-agent workflows bounded by a **FastAPI** asynchronous server. It solves the non-deterministic nature of generic Large Language Models (LLMs) in high-stakes legal domains by implementing a strict **Retrieval-Augmented Generation (RAG)** pipeline backed by vector similarity search. The application converts noisy, multilingual, and unstructured user narratives (via text or audio) into deterministic statutory formats, including Indian Penal Code (IPC) citations, legal roadmaps, and formatted First Information Reports (FIRs).
 
-**Critical Technical Constraints:**
-- **Latency / Throughput:** End-to-end transcription, classification, and retrieval must be bounded (< 15 seconds) to prevent client-side timeouts.
-- **Hallucination Intolerance:** Strictly bounded to 0% for penal code citations. Any generated logic must be definitively mapped to ground-truth statutes via Hard-RAG. 
-- **Concurrency:** The system must handle non-blocking asynchronous requests for heavy ML workloads (Whisper transcription, CrewAI multi-agent cycles).
+## 2. Global Architecture Topology
 
----
-
-### 2. System Architecture & Topology
+The application follows a decoupled client-server model with a heavy edge-processing layer.
 
 ```text
 my-pro-fast/
-├── backend/               ← FastAPI Server (ASGI)
-│   ├── main.py            ← Entrypoint / Async Route Handlers (/analyze, /draft, /transcribe)
-│   ├── auth.py            ← JWT-based Authentication Middleware
-│   ├── database.py        ← MongoDB Async Driver (Motor) integration
-│   └── template_filler.py ← Python-Docx DOM manipulator for hydrating templates
+├── backend/               ← High-concurrency ASGI Server
+│   ├── main.py            ← Fast API Entrypoint / Core Route Handlers
+│   ├── routers/           ← Modularized REST API logic 
+│   │   ├── auth_routes.py ← JWT Authentication / Bcrypt Hashing
+│   │   ├── case_routes.py ← AI Case Generation Endpoints
+│   │   ├── maps.py        ← Google Maps Geolocation Integration
+│   │   ├── translation.py ← Multilingual Legal Translation APIs
+│   │   └── witness_statements.py ← Sub-entity management
+│   ├── models.py          ← Pydantic Schemas / Data Validation
+│   ├── database.py        ← Async MongoDB Driver (Motor)
+│   └── cache_manager.py   ← In-memory TTL/LRU query hashing
 │
-├── frontend/              ← React + Vite SPA
-│   ├── src/               ← Component Tree, Context API state management
-│
-├── crew.py                ← LLM Orchestration (Crew definitions & task assignments)
-├── agents/                ← Agent class initializations (System Prompts, LLM binding)
-├── tasks/                 ← Task execution logic (Expected Output Schema definitions)
-└── ipc_vectordb_builder.py ← Embedding generation and ChromaDB/FAISS vector ingestion pipeline
+├── crew.py                ← LLM Orchestration Control Plane
+├── agents/                ← Agentic Persona definitions (LLM bindings)
+├── tasks/                 ← Discrete Objective parameters for Agents
+├── frontend/              ← React SPA (Vite / Tailwind / Context API)
+└── ipc_vectordb_builder.py ← Embedding Generation & Vector DB Ingestion Pipeline
 ```
 
 ---
 
-### 3. LLM Orchestration Layer (CrewAI & Agents)
+## 3. The Backend Engine: FastAPI & AsyncIO
 
-Using a single zero-shot or few-shot prompt for the entire pipeline exceeds the effective attention span of smaller edge-optimized models (like Gemini 2.5 Flash Lite) and drastically increases the risk of context degradation. We employ a **Sequential Multi-Agent Orchestration Workflow** using CrewAI.
+The system backbone revolves around non-blocking event loops capable of handling heavy ML workloads asynchronously. 
 
-**Phase 1: Advisory Crew (Data Structuring & Classification)**
-This pipeline operates sequentially, passing internal `TaskOutput` objects down the chain.
-1. **Intake Agent (Data Sanitization):** Extracts temporal, spatial, and entity nodes from the raw string. Normalizes the text representation.
-2. **IPC Agent (Vector Search Interactor):** Acts as the semantic bridge. It takes the sanitized input and interfaces with the internal RAG tool, querying the Vector DB to map facts to statutes.
-3. **Advisory Agent (Reasoning Engine):** Uses the extracted facts + retrieved context to execute deductive reasoning. It is prompt-engineered to output a strict JSON schema via markdown boundary enforcement (e.g., `{"severity": "High", "case_type": "Criminal", "ipc_sections": [...] }`).
+### 3.1. Routing & Concurrency
+- Python’s `asyncio` handles traditional I/O (Database reads/writes).
+- Network-bound ML operations (CrewAI network calls) are heavily threaded using `asyncio.to_thread()` to prevent main event-loop starvation. This is critical because `CrewAI` execution pathways are synchronous under the hood.
 
-**Phase 2: Drafting Crew (Generative Templating)**
-Triggered asynchronously only upon explicit user request. It ingests the JSON state emitted from Phase 1 and utilizes few-shot examples of legal prose to generate dynamic, grammatically correct text blocks (like the `incident_description` and `complaint_summary`). 
+### 3.2. Caching Strategy (L1 & L2)
+To drastically drop Big-O latency and eliminate redundant LLM API egress costs, a two-tiered caching layer is established:
+1. **Query Normalization:** Inputs undergo a strict normalizer (`re.sub` for punctuation stripping, lowercase conversion) to group semantically identical queries.
+2. **L1 In-Memory TTL (Dict-based):** `cache_manager.py` holds temporary, fast access buffers for repeated rapid queries. (Latency: < 5ms).
+3. **L2 Persistent State (MongoDB):** Over `database.py`, `cases_collection.find_one({"normalized_query": q})` bypasses the entire CrewAI pipeline if the analysis was previously done, instantly returning the structured BSON to the client.
 
----
-
-### 4. RAG Pipeline & Vector Search Mechanics
-
-Standard LLMs suffer from parametric memory staleness and hallucination when dealing with hyper-local jurisdictions. We offload legal knowledge to a **Non-parametric Memory Store** (Vector Database).
-
-- **Data Ingestion:** Raw IPC JSON/PDFs are chunked dynamically (Targeting ~500 tokens per chunk with an overlap of ~50 tokens to preserve semantic boundaries between legal sections).
-- **Embedding Generation:** Text chunks are transformed into dense embeddings via high-dimensional embedding models.
-- **Search Metric:** The database uses **Cosine Similarity** to retrieve the Top-K (K=3 to 5) nearest neighbors in the high-dimensional latent space when querying the user's factual summary.
-- **Context Injection (Hard-RAG):** The retrieved contexts are injected directly into the IPC Agent's system cache (`context=[...]`). This establishes a hard boundary parameter, forcing the LLM to execute abstractive summarization *only* on the provided context rather than relying on its intrinsic, potentially hallucinated weights.
+### 3.3. Audio Processing Subsystem (`/transcribe`)
+- Moving away from local CTranslate2 `faster-whisper` local bounds (which cause thread-locking on Windows OS configurations), the system implements an offloaded pipeline utilizing the **Groq API**.
+- File buffers (`.webm`, `.mp3`) are written temporarily to disk and piped to Groq's high-speed inference LPU using `whisper-large-v3`, collapsing transcription latency from 8 seconds to under 800 milliseconds.
 
 ---
 
-### 5. Backend Infrastructure (FastAPI & Async IO)
+## 4. Multi-Agent Orchestration Layer (CrewAI)
 
-Built on **FastAPI** (combining Starlette + Pydantic) to heavily leverage Python's `asyncio` event loop.
+NyayaGPT splits the logic burden into discrete autonomous agents, maintaining context limits and reducing hallucination via segmented tasks.
 
-- **Non-blocking ML Workloads:** Audio transcription and CrewAI network executions are heavily CPU and Network-bound. We utilize `asyncio.to_thread()` or `ThreadPoolExecutor` to offload synchronous blocking library calls (like calls to the CrewAI execution engine) to separate threads. This prevents main event-loop starvation and allows high concurrency.
-- **Transcription Service (`/transcribe`):** Replaced local `faster-whisper` instances with Groq's high-speed LPU inference API for `whisper-large-v3`. This prevents local CTranslate2 thread-locking issues on Windows and drops speech-to-text latency from ~8 seconds to < 800ms.
-- **Strict Data Validation:** Pydantic models (`AnalyzeRequest`, `DraftRequest`) enforce strict schema validation on incoming JSON payloads, automatically emitting 422 Unprocessable Entity errors for malformed requests.
+### 4.1. Phase 1: Advisory Crew (Data Structuring)
+This crew triggers synchronously on `/analyze` and sequentially processes data:
+1. **Case Intake Agent (`case_intake_agent.py`):** Acts as the normalization/sanitization layer. It takes raw text, isolates temporal, spatial, and entity nodes, stripping emotional noise.
+2. **IPC Section Agent (`ipc_section_agent.py`):** The RAG Bridge. It takes the sanitized schema and maps facts to statutes by interfacing with the Vector Database.
+3. **Advisory Agent (`advisory_agent.py`):** The Reasoning Engine. Ingests facts and IPC context, running deductive reasoning to produce strict JSON schematics corresponding to severity, legal action, and procedural advice. 
 
----
+### 4.2. Phase 2: Drafting Crew (Document Generation)
+This is an event-triggered flow (via `/draft`), detached from the primary advisory pipeline to save tokens.
+1. **Lawyer Notifier Agent (`lawyer_notifier_agent.py`):** Prepares summaries of the system's generated output for human-in-the-loop (lawyer) consumption.
+2. **Legal Drafter Agent (`legal_drafter_agent.py`):** Applies few-shot prompt templates to formulate grammatically pristine, legally sound prose (e.g., incident descriptions).
 
-### 6. State Management & Persistent Caching
-
-To minimize LLM inference (API egress) costs and reduce latency by 95% on repeated queries, we layer our caching architecture:
-
-1. **Query Normalization:** The `normalize_query(text)` function sanitizes inputs by stripping punctuation, removing extra whitespaces, and normalizing case. This increases cache-hit probability.
-2. **In-Memory TTL Cache (`cache_manager.py`):** L1 Cache. A fast LRU/TTL dictionary storing recent query hashes. Cache-hit latency is virtually 0ms.
-3. **MongoDB Persistent Store (`database.py`):** L2 Cache / Long-term Storage. Driven by the `motor` asynchronous MongoDB driver. The system queries `cases_collection.find_one({"normalized_query": normalized_input})`. On a match, we bypass the AI invocation sequence entirely and reconstitute the JSON application state directly from the BSON document.
-
----
-
-### 7. Template Engine & Document Generation
-
-The final output is a rigorously formatted `.docx` file. Relying on an LLM to generate raw markdown or LaTeX is syntactically unstable. Instead, we use deterministic DOM manipulation.
-
-- **Variable Injection:** The backend extracts the LLM's verified JSON outputs (e.g., `complainant_name`, `ipc_sections`) and maps them to placeholder variables.
-- **Data Hydration (`template_filler.py`):** Using the `python-docx` XML parser, paragraphs and runs within the pre-formatted `FIR_Template.docx` are recursively scanned. Regular expressions swap the placeholder keys with the hydrated text strings, thereby preserving the exact underlying Office Open XML (OOXML) formatting (bolding, indentation, font sizes).
+*Note: The `legal_precedent_agent.py` is architected but currently disabled in `crew.py` to optimize token overhead and prioritize latency.*
 
 ---
 
-### 8. Telemetry, Resilience & Error Handling
+## 5. RAG Pipeline & Vector Memory Infrastructure
 
-- **Transient Network Failures & Jitter:** Implementing exponential backoff logic via `execute_crew_with_retry()`. If the Gemini API returns a `429 Too Many Requests` or `503 Service Unavailable`, the wrapper catches the exception, sleeps for `2^retry_count` seconds, and retries the execution block.
-- **Graceful Fallback Parsers:** LLMs sporadically fail to adhere to JSON schemas, injecting extraneous markdown wrappers (````json````) or trailing commas. The `parse_advisory_text()` routine employs aggressive Regex parsing to strip markdown blocks and safely parse the JSON. 
-- **Fatal Degradation Routine:** In the event that `json.loads()` throws a fatal `JSONDecodeError`, a secondary Regex parsing pipeline attempts to extract specific key-value pairs (e.g., `Severity: *(.*)`) directly from the raw string. This guarantees graceful degradation rather than bubbling up a 500 Internal Server Error to the client.
+Generative LLMs suffer from parametric memory staleness. NyayaGPT bridges this with a **Non-parametric Vector DB** injection technique.
+
+- **Data Chunking:** Raw IPC datasets (PDF/JSON) are token-chunked (approx 500-token batches with 50-token semantic overlap using `langchain_community` chunkers).
+- **Embedding Spaces:** Text chunks are transformed into floating point arrays (embeddings) via local or cloud models (`sentence-transformers` or `langchain-huggingface`).
+- **Pinecone / Chroma DB Integration:** Embeddings are written to high-dimensional space. The agent performs `Cosine Similarity` matching, finding the "Nearest Neighbors" (Top K=3-5 results) to the user's vector representation.
+- **Hard-RAG Injection:** The context string is forced into the LLM context barrier, bounding its response purely to ground-truth Indian legislative texts.
+
+---
+
+## 6. Document Object Model (DOM) Manipulator Engine
+
+Rather than relying on LLMs to generate unstable syntax (like raw Markdown or HTML), the final FIR generation engine utilizes deterministic OOXML parsing.
+
+- **Variable Map:** The `DraftRequest` Pydantic model parses the AI-generated JSON into a variable map (`complainant_name`, `ipc_sections`, `incident_description`).
+- **Hydration (`template_filler.py`):** The `python-docx` parser scans the underlying XML of a pre-formatted `.docx` template. Regex engines locate `[Placeholder]` keys and hydrate them with exact strings. This preserves critical Office formatting (indents, alignments, proprietary tables) that would otherwise be destroyed by raw text replacement.
+
+---
+
+## 7. Peripheral Technical Subsystems
+
+1. **Google Maps Router (`maps.py`):** Interfaces with `googlemaps` Python client to resolve dynamic geo-locational data relative to the incident, fetching nearest police jurisdictions based on user coordinates.
+2. **Translation Bridge (`translation.py`):** Utilizes Langchain-driven translation agents to handle high-fidelity legal colloquialisms that standard translation APIs (like Google Translate) often skew.
+3. **Witness Statement Router (`witness_statements.py`):** A sub-entity API for managing relationships between core `case_ids` and array-based localized witness testimonies, mapping to distinct MongoDB collections.
+4. **Resiliency Wrappers (`utils/retry_handler.py`):** Given inherent API instability, agent executions are wrapped in `tenacity` exponential backoff strategies to handle HTTP `429 Too Many Requests` or `503 Service Unavailable`.
+
+---
+
+## 8. Telemetry and graceful Degradation
+
+The system utilizes heavy regex parsing (`parse_advisory_text`) to enforce the structure of loosely-coupled LLM outputs. 
+- If an agent generates markdown blocks (````json ... ````), the parser strips them.
+- If an agent hallucinates raw string instead of an object, a degradation fallback parses specific key-value anchors (e.g., `Severity: *(.*)`) to ensure the frontend receives stable components without triggering a 500 Internal Server Error cascade.

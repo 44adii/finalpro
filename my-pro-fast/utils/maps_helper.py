@@ -19,9 +19,8 @@ _cache: dict = {}
 _CACHE_TTL_SECONDS = 300  # 5 minutes per unique lat/lng query
 
 
-def _cache_key(lat: float, lng: float) -> str:
-    # Round to ~500m grid so nearby requests reuse cached results
-    return f"{round(lat, 3)},{round(lng, 3)}"
+def _cache_key(lat: float, lon: float) -> str:
+    return f"police_{lat}_{lon}"
 
 
 def _get_cached(key: str):
@@ -38,11 +37,11 @@ def _set_cached(key: str, data):
 # ---------------------------------------------------------------------------
 # Haversine distance helper
 # ---------------------------------------------------------------------------
-def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     R = 6371.0
     dlat = math.radians(lat2 - lat1)
-    dlng = math.radians(lng2 - lng1)
-    a = math.sin(dlat / 2) ** 2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlng / 2) ** 2
+    dlon = math.radians(lon2 - lon1)
+    a = math.sin(dlat / 2) ** 2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlon / 2) ** 2
     c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
     return R * c
 
@@ -52,15 +51,13 @@ def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
 # ---------------------------------------------------------------------------
 def find_nearby_police_stations(
     lat: float,
-    lng: float,
-    radius_m: int = 50000,
-    max_results: int = 5,
+    lon: float
 ) -> list[dict]:
     """
-    Returns up to `max_results` police stations near (lat, lng).
+    Returns nearest police stations based on strict prompt constraints.
 
     Each result dict contains:
-        name, address, lat, lng, place_id, rating, open_now, distance_km, directions_url
+        name, address, distance_km, maps_link
     """
     import googlemaps  # lazy import so startup isn't blocked if package missing
 
@@ -70,44 +67,37 @@ def find_nearby_police_stations(
             "GOOGLE_MAPS_API_KEY is not set. Please add it to backend/.env"
         )
 
-    key = _cache_key(lat, lng)
+    key = _cache_key(lat, lon)
     cached = _get_cached(key)
     if cached is not None:
         logger.info("Returning cached police-station results for %s", key)
         return cached
 
+    logger.info("Searching police stations near lat=%s, lon=%s", lat, lon)
     client = googlemaps.Client(key=api_key)
 
     response = client.places_nearby(
-        location=(lat, lng),
-        radius=radius_m,
-        type="police",
+        location=(lat, lon),
+        radius=3000,
+        type="police"
     )
 
     results = response.get("results", [])
 
     stations: list[dict] = []
-    for place in results[:max_results]:
+    for place in results[:5]:  # top 5 nearest
         p_lat = place["geometry"]["location"]["lat"]
-        p_lng = place["geometry"]["location"]["lng"]
+        p_lon = place["geometry"]["location"]["lng"]
         place_id = place.get("place_id", "")
-
-        opening_hours = place.get("opening_hours", {})
-        open_now: Optional[bool] = opening_hours.get("open_now") if opening_hours else None
 
         station = {
             "name": place.get("name", "Unknown Station"),
             "address": place.get("vicinity", "Address unavailable"),
-            "lat": p_lat,
-            "lng": p_lng,
-            "place_id": place_id,
-            "rating": place.get("rating"),
-            "open_now": open_now,
-            "distance_km": round(_haversine_km(lat, lng, p_lat, p_lng), 2),
-            "directions_url": (
+            "distance_km": round(_haversine_km(lat, lon, p_lat, p_lon), 2),
+            "maps_link": (
                 f"https://www.google.com/maps/search/?api=1"
-                f"&query={p_lat},{p_lng}&query_place_id={place_id}"
-            ),
+                f"&query={p_lat},{p_lon}&query_place_id={place_id}"
+            )
         }
         stations.append(station)
 

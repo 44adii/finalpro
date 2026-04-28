@@ -66,8 +66,9 @@ We use **Agentic AI** via CrewAI. Instead of one massive prompt, we create speci
 1. **Case Intake Agent**: Structures the raw, emotional story.
 2. **Advisory Agent**: Determines if the case is Civil vs Criminal.
 3. **IPC Section Agent**: Finds the exact penal codes.
-4. **Legal Drafter Agent**: Drafts the official document.
-5. **Lawyer Notifier Agent**: Sends the draft to an actual lawyer.
+4. **Legal Precedent Agent**: Researches historical Indian case law and precedents.
+5. **Legal Drafter Agent**: Drafts the official document.
+6. **Lawyer Notifier Agent**: Sends the draft to an actual lawyer.
 
 These agents pass information sequentially. The output of the Intake Agent becomes the input for the Advisory Agent. This pipelining prevents hallucination and increases accuracy exponentially.
 
@@ -90,6 +91,7 @@ my-pro-fast/
 │   ├── case_intake_agent.py     ← Empathy and structuring
 │   ├── advisory_agent.py        ← Strategic law advisory
 │   ├── ipc_section_agent.py     ← Penal code mapping
+│   ├── legal_precedent_agent.py ← Historical case law researcher
 │   ├── legal_drafter_agent.py   ← FIR/Document generation
 │   └── lawyer_notifier_agent.py ← Email outreach
 │
@@ -99,6 +101,7 @@ my-pro-fast/
 ├── utils/                       ← TOOLS
 │   ├── template_filler.py       ← .docx automated templating
 │   ├── email_tool.py            ← SMTP integration
+│   ├── maps_helper.py           ← Google Maps API & Haversine calculations
 │   └── retry_handler.py         ← Fault tolerance for CrewAI
 │
 ├── crew.py                      ← ORCHESTRATOR: Defines Crews (Advisory & Drafting)
@@ -121,8 +124,8 @@ Runs immediately when the user clicks "Analyze".
 
 **2. Drafting Phase Crew:**
 Runs only when the user explicitly requests a document to save tokens and time.
-- **Agents:** IPC Section Agent, Legal Drafter Agent, Lawyer Notifier Agent.
-- **Output:** A finalized legal application (like an FIR).
+- **Agents:** IPC Section Agent, Legal Precedent Agent, Legal Drafter Agent, Lawyer Notifier Agent.
+- **Output:** A finalized legal application (like an FIR) fortified with historical case precedents.
 
 ### The Agent Design Pattern
 
@@ -194,6 +197,7 @@ Built with **React & Vite**:
 - **Dual-Mode Login**: Phone Number authentication (making it accessible to non-email users) and Email login.
 - **State Management**: Beautiful, progressing UI states (Intake -> Analyzing -> Document Generation).
 - **Client-Side PDF Generation**: Uses `jsPDF` to grab the final generated `.docx` logic text and convert it instantly into a downloadable PDF format for users to print and take to the Police Station.
+- **Location-Based Police Station Finder**: Integrates Google Maps API (with Haversine distance calculations and smart TTL caching in the backend via `utils/maps_helper.py`) to auto-detect the user's location, list the 5 nearest police stations, show real-time "open" status, and provide direct navigation links.
 - **Responsive Design**: TailwindCSS ensures it works flawlessly on mobile devices, which is how 90% of Indian users access the internet.
 
 ---
@@ -218,11 +222,14 @@ Frontend renders Severity, Case Type, and Strategy Cards
 User clicks "Generate Document" → POST /draft
           ↓
 Drafting Crew is triggered. IPC Agent finds laws.
+Legal Precedent Agent finds case history.
 Drafter Agent maps to FIR template.
           ↓
 Backend populates Word Document, inserts to MongoDB, returns Text
           ↓
 Frontend displays Document, User downloads as PDF.
+          ↓
+User clicks "Find Police Station" → Auto-detects location → Fetches nearest stations via Maps API and directs user.
 ```
 
 ---

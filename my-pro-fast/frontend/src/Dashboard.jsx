@@ -261,7 +261,7 @@ export default function Dashboard() {
     // --- Render Helpers ---
 
     const renderInputStage = () => (
-        <div className="w-full max-w-3xl animate-in slide-in-from-bottom-5 duration-500">
+        <div className="w-full max-w-3xl mx-auto animate-in slide-in-from-bottom-5 duration-500">
             <div className="text-center mb-8">
                 <h2 className="text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-cyan-400 mb-4">
                     How can I help you today?
@@ -315,7 +315,7 @@ export default function Dashboard() {
         const parsedData = parseAdvisory(advisory);
 
         return (
-            <div className="w-full max-w-4xl animate-in slide-in-from-bottom-10 fade-in duration-500">
+            <div className="w-full max-w-4xl mx-auto animate-in slide-in-from-bottom-10 fade-in duration-500">
                 <div className="mb-8 flex items-center justify-center">
                     <div className="bg-green-500/10 text-green-400 px-4 py-1.5 rounded-full border border-green-500/20 text-sm font-medium flex items-center gap-2">
                         <ShieldCheck className="w-4 h-4" /> Initial Assessment Complete
@@ -442,6 +442,10 @@ export default function Dashboard() {
                     )}
                 </div>
 
+                <div className="bg-gray-800 rounded-2xl p-8 border border-gray-700 shadow-2xl mb-8 flex flex-col">
+                    <FindPoliceStation />
+                </div>
+
                 <div className="flex flex-col md:flex-row gap-4 justify-center">
                     <button
                         onClick={handleReset}
@@ -461,7 +465,7 @@ export default function Dashboard() {
     };
 
     const renderFinalStage = () => (
-        <div className="w-full max-w-4xl animate-in zoom-in-95 duration-500">
+        <div className="w-full max-w-4xl mx-auto animate-in zoom-in-95 duration-500">
             <div className="flex justify-between items-center mb-8">
                 <h2 className="text-3xl font-bold text-white flex items-center gap-3">
                     <ShieldCheck className="text-indigo-400 w-8 h-8" /> Analysis Results

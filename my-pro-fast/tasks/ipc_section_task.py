@@ -2,21 +2,20 @@
 
 from crewai import Task
 from agents.ipc_section_agent import ipc_section_agent
+from tasks.case_intake_task import case_intake_task
 
 ipc_section_task = Task(
     agent=ipc_section_agent,
     async_execution=True,
     description=(
-        "You are provided with the following Case Summary and Advisory Analysis:\n"
-        "CASE SUMMARY: {case_summary}\n"
-        "ADVISORY ANALYSIS: {advisory_analysis}\n\n"
+        "Analyze the case summary and legal domain provided in the context from the Intake Agent.\n\n"
         "Your MUST provide FAST and EASY-TO-UNDERSTAND legal guidance.\n"
         "RULES:\n"
         "- Keep total output under 150 words.\n"
         "- Avoid long paragraphs.\n"
         "- Use simple English or Hinglish.\n"
         "- No complex legal jargon. Explain like talking to a common person.\n\n"
-        "1. **Analyze Strategy**: Use the 'Type' (Criminal vs Civil) from the Advisory Analysis to guide your search.\n"
+        "1. **Analyze Strategy**: Use the 'case_type' (Criminal vs Civil) from the Case Summary to guide your search.\n"
         "2. **Search Strategy**: \n"
         "   - If Criminal: Focus on IPC sections related to offenses, penalties, and FIRs.\n"
         "   - If Civil: Focus on property, contract, or specific civil codes (if applicable) or relevant IPC sections for negligence/nuisance.\n"
@@ -43,5 +42,6 @@ ipc_section_task = Task(
         "  }\n"
         "]\n"
         "```"
-    )
+    ),
+    context=[case_intake_task]
 )

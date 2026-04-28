@@ -14,20 +14,13 @@ const BASE_URL = "http://localhost:8001";
  * @param {number} maxResults - Max number of results (default 5)
  * @returns {Promise<Array>} Array of station objects
  */
-export async function findNearbyPoliceStations(
-  lat,
-  lng,
-  radiusM = 50000,
-  maxResults = 5
-) {
+export async function findNearbyPoliceStations(lat, lng) {
   const res = await fetch(`${BASE_URL}/api/find-police-stations`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       lat,
-      lng,
-      radius_m: radiusM,
-      max_results: maxResults,
+      lon: lng
     }),
   });
 
@@ -37,5 +30,9 @@ export async function findNearbyPoliceStations(
   }
 
   const data = await res.json();
-  return data.stations || [];
+  if (Array.isArray(data)) {
+    return data;
+  }
+  // Handle exact string match error from backend
+  throw new Error(data);
 }
